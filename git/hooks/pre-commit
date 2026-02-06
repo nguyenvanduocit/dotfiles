@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Global pre-commit hook:
+# 1. Scan for leaked credentials (gitleaks)
+# 2. AI code review via zclaude (Z.AI API)
+
+# --- Step 1: Gitleaks credential scan ---
+if command -v gitleaks &>/dev/null; then
+  gitleaks git --pre-commit --staged --no-banner -c ~/.config/gitleaks.toml 2>&1
+  if [ $? -ne 0 ]; then
+    echo ""
+    echo "COMMIT BLOCKED: credentials detected in staged changes."
+    echo ""
+    echo "Options:"
+    echo "  1. Remove the credential and use environment variables instead"
+    echo "  2. If this is a false positive, commit with: git commit --no-verify"
+    echo ""
+    exit 1
+  fi
+fi
+
+# --- Step 2: AI code review ---
+~/.config/git/hooks/ai-review.sh
+exit $?
